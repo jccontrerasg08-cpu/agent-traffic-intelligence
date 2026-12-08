@@ -62,6 +62,18 @@ For cached remote key material, provider/source profiles declare one of two resp
 
 This compatibility policy is declarative and source-specific. It is not a global relaxation of RFC 9421 verification or discovery safety.
 
+## Upstream revision triage (2026-12-08)
+
+The [Identity Source Health run](https://github.com/jccontrerasg08-cpu/agent-traffic-intelligence/actions/runs/47915644935) reported review-required revision drift. It did not establish a provider outage; the standards check failed before the provider refresh in that run. The dates and versions in the table above still describe the implemented profile.
+
+| Observed revision | Impact and next check |
+| --- | --- |
+| [Web Bot Auth HTTP signatures -01](https://www.ietf.org/archive/id/draft-ietf-webbotauth-httpsig-protocol-01.html) | Direct JWK Set URLs replace the three typed discovery modes. Review the URL/authority binding, no-redirect behavior and opt-in compatibility against the new vectors before changing the parser or default. |
+| [JAFAR -01](https://www.ietf.org/archive/id/draft-illyes-webbotauth-jafar-01.html) | The reviewed prefix shape still uses `creationTime`, a shared `prefixes` array, and optional `services`. Check the media-type version, refresh cadence and caching contract at the transport layer before bumping the pin. |
+| [Registry and Signature Agent Card -04](https://www.ietf.org/archive/id/draft-meunier-webbotauth-registry-04.html) | The changelog adds media-type-selected JWK Set registry entries and changes `rfc9309-compliance` to a boolean. Keep card and key-set handling distinct and cover document-shape validation and attribution before claiming compatibility. |
+
+Do not advance the pins or reinterpret a failed check as a verification failure. Keep the drift signal visible. [PR #65](https://github.com/jccontrerasg08-cpu/agent-traffic-intelligence/pull/65) proposes independent standards and provider jobs so one failure does not suppress the other check.
+
 ## Drift monitoring
 
 Use the explicit network-capable command:
