@@ -1,5 +1,7 @@
 # Topología Railway — laboratorio y analizador separados
 
+> **Retired 2026-12-22.** Both Railway services described here were deleted to save costs. This page records the topology as it ran in November 2026.
+
 ## Decisión
 
 Conservar `ati-observation-lab` como un servicio Railway independiente destinado a pruebas controladas. Desplegar `agent-traffic-intelligence` como un **segundo servicio del mismo proyecto Railway**, con su propio dominio público, fuente GitHub, ciclo de despliegue y configuración de entorno.
