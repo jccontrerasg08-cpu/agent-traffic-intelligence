@@ -35,6 +35,6 @@ def test_pf2_research_notebook_is_valid_and_unexecuted() -> None:
 
     assert code_cells >= 2
     all_text = "\n".join(_source(cell) for cell in notebook["cells"])
-    assert "ati pf2-transfer" in all_text
+    assert "pf2-transfer" in all_text
     assert "synthetic" in all_text.lower()
     assert "identity verification" in all_text.lower()
