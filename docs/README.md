@@ -87,7 +87,9 @@ was measured and, separately, what was **not** established.
 
 ## Research
 
-[Landscape](research/open-source-landscape.md): adjacent projects and papers, how ATI differs, and the leakage taxonomy mapped to ATI's guards.
+- [Jupyter research workbench](../notebooks/01_ati_pf2_ml_research.ipynb): reproducible synthetic adversarial-transfer experiments and visual analysis.
+- [Notebook operating rules](../notebooks/README.md): setup, privacy, leakage and evidence boundaries.
+- [Landscape](research/open-source-landscape.md): adjacent projects and papers, how ATI differs, and the leakage taxonomy mapped to ATI's guards.
 
 ## History
 
