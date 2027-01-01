@@ -6,8 +6,12 @@ import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from http.client import HTTPConnection
+from socket import create_connection
 from threading import Thread
 
+import pytest
+
+from agent_traffic_intelligence.runtime.http import AtiServiceHandler
 from agent_traffic_intelligence.service import ServiceConfig, create_server, main
 
 
@@ -160,3 +164,58 @@ def test_service_main_reports_bind_failure_without_traceback(monkeypatch, capsys
 
     assert main() == 2
     assert capsys.readouterr().out == "error: address already in use\n"
+
+
+def raw_exchange(host: str, port: int, data: bytes, *, timeout: float = 5) -> bytes:
+    """Send raw bytes and return everything the server writes until it closes."""
+    received = b""
+    with create_connection((host, port), timeout=timeout) as connection:
+        connection.sendall(data)
+        while chunk := connection.recv(65536):
+            received += chunk
+    return received
+
+
+def test_non_ascii_authorization_is_rejected_instead_of_crashing() -> None:
+    config = ServiceConfig(host="127.0.0.1", port=0, api_token="controlled-test-token")
+
+    with running_service(config) as (host, port):
+        response = raw_exchange(
+            host,
+            port,
+            b"POST /v1/analyze HTTP/1.1\r\nHost: test\r\nAuthorization: Bearer \xe9\r\n"
+            b"Content-Length: 0\r\nConnection: close\r\n\r\n",
+        )
+
+    assert response.startswith(b"HTTP/1.1 401 ")
+
+
+def test_rejected_body_is_not_parsed_as_the_next_request() -> None:
+    config = ServiceConfig(host="127.0.0.1", port=0, api_token="controlled-test-token")
+    hidden = b"GET /health HTTP/1.1\r\nHost: test\r\n\r\n"
+
+    with running_service(config) as (host, port):
+        response = raw_exchange(
+            host,
+            port,
+            b"POST /v1/analyze HTTP/1.1\r\nHost: test\r\nContent-Length: "
+            + str(len(hidden)).encode()
+            + b"\r\n\r\n"
+            + hidden,
+        )
+
+    assert response.count(b"HTTP/1.1 ") == 1
+    assert response.startswith(b"HTTP/1.1 401 ")
+    assert b"Connection: close" in response
+
+
+def test_idle_connection_is_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(AtiServiceHandler, "timeout", 0.2)
+    config = ServiceConfig(host="127.0.0.1", port=0)
+
+    with running_service(config) as (host, port):
+        assert raw_exchange(host, port, b"GET /health HTTP/1.1\r\n") == b""
+
+
+def test_handler_has_a_default_socket_timeout() -> None:
+    assert AtiServiceHandler.timeout == 30

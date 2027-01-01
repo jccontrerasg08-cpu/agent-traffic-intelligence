@@ -39,6 +39,9 @@ class AtiServiceHandler(BaseHTTPRequestHandler):
 
     server: AtiServiceHTTPServer
     protocol_version = "HTTP/1.1"
+    # Seconds a single socket read or write may block. Without it, a client that
+    # opens a connection and goes silent holds one server thread forever.
+    timeout = 30
 
     def log_message(self, _format: str, *_args: object) -> None:
         """Avoid logging client addresses, headers, paths, or payload hints."""
@@ -108,7 +111,9 @@ class AtiServiceHandler(BaseHTTPRequestHandler):
         assert config.api_token is not None
         supplied = self.headers.get("Authorization", "")
         expected = f"Bearer {config.api_token}"
-        return hmac.compare_digest(supplied, expected)
+        # Bytes, not str: compare_digest raises TypeError on non-ASCII strings,
+        # and http.server decodes header bytes as Latin-1.
+        return hmac.compare_digest(supplied.encode("utf-8"), expected.encode("utf-8"))
 
     def _read_body(self, config: ServiceConfig) -> str:
         content_type = (
@@ -154,6 +159,9 @@ class AtiServiceHandler(BaseHTTPRequestHandler):
         return detections
 
     def _json_error(self, status: HTTPStatus, code: str) -> None:
+        # Errors may be sent before the request body is read. On a kept-alive
+        # connection those bytes would be parsed as the next request.
+        self.close_connection = True
         self._json(status, {"error": code})
 
     def _json(self, status: HTTPStatus, payload: dict[str, Any]) -> None:
@@ -162,5 +170,7 @@ class AtiServiceHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if self.close_connection:
+            self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(body)
