@@ -43,6 +43,9 @@ All notable changes will be documented here.
 
 ### Fixed
 
+- The HTTP adapter closes the connection after every error response. A rejected `POST` left its unread body on a kept-alive connection, where it was parsed as the next request.
+- A non-ASCII `Authorization` header gets 401 instead of an unhandled `TypeError` with no response.
+- Idle service connections time out after 30 seconds per socket operation instead of holding a thread forever.
 - Official IP-range verification for OpenAI never passed: its lists are served with `max-age=0`, so every refreshed snapshot was stale on arrival. Google and Perplexity lists had the opposite problem and never expired. A range snapshot now verifies requests for 7 days after retrieval, regardless of HTTP headers (ADR 0009).
 - A Web Bot Auth signature is no longer attributed to a `Signature-Agent` member that belongs to another signer. It binds to the member under its own label, or to the single member it covers, as the working-group draft requires.
 - RFC 9421 `created` and `expires` are judged at the request's time rather than the wall clock, so analysing a log older than the validity window no longer rejects every valid signature.
